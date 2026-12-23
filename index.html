@@ -232,6 +232,14 @@
     .house-note{font-size:19px;color:#5a4a2a;background:#fff6e9;border-radius:8px;padding:8px 10px;margin-top:6px}
     .bulk-box{margin-top:18px;border:2px dashed var(--line-strong);border-radius:12px;padding:16px;background:#fff}
     .bulk-box summary{font-weight:800;cursor:pointer}
+    .list-group{margin-top:18px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+    .list-group>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:14px 16px;font-weight:800;font-size:16px}
+    .list-group>summary::-webkit-details-marker{display:none}
+    .list-group>summary::before{content:"▸";color:var(--blue);flex:0 0 auto;transition:transform .15s}
+    .list-group[open]>summary::before{transform:rotate(90deg)}
+    .list-group .lg-title{flex:1 1 auto}
+    .group-count{font-size:13px;font-weight:700;color:var(--muted);background:#f0f2f5;border-radius:999px;padding:2px 10px}
+    .list-group .stack{padding:0 16px 16px}
     .bulk-box textarea{width:100%;margin-top:10px;min-height:90px}
     .mono{font-family:ui-monospace,Consolas,monospace}
     .script-box{background:var(--blue);color:#fff;border-radius:12px;padding:22px;font-size:24px;font-weight:700;line-height:1.9}
@@ -630,10 +638,11 @@
             <div id="urgentNote" class="urgent-note hidden"></div>
             <div class="script-box" id="knockScript"></div>
             <div class="button-row" id="scriptControlRow"></div>
-            <h4 style="margin-top:22px">待催名单</h4>
-            <div id="urgentList" class="stack"></div>
-            <h4 style="margin-top:24px">该敲哪几家</h4>
-            <div class="filter-row" id="taskFilters" aria-label="上门户筛选"></div>
+            <details class="list-group" id="urgentGroup" open>
+              <summary><span class="lg-title">待催名单</span><span class="group-count" id="urgentCount"></span></summary>
+              <div id="urgentList" class="stack"></div>
+            </details>
+            <div class="filter-row" id="taskFilters" aria-label="上门户筛选" style="margin-top:18px"></div>
             <form class="add-household" id="addHouseholdForm">
               <div class="form-grid">
                 <div><label class="field-label" for="houseName">户主称呼</label><input id="houseName" type="text" placeholder="例如：王阿姨" required></div>
@@ -656,7 +665,10 @@
               <div class="button-row"><button type="button" class="secondary" id="bulkImportBtn">按上面名单批量加入</button></div>
               <div id="bulkStatus" class="inline-message hidden" role="status"></div>
             </details>
-            <div id="householdList" class="stack"></div>
+            <details class="list-group" id="householdGroup">
+              <summary><span class="lg-title">上门清单</span><span class="group-count" id="householdCount"></span></summary>
+              <div id="householdList" class="stack"></div>
+            </details>
           </section>
 
           <section class="panel hidden" id="dispatchMaterials" data-dispatch-panel="materials">
@@ -1745,12 +1757,15 @@
       note.textContent=urgent.length?`有 ${urgent.length} 户需要再敲一次：没听懂，或答应去办但超过3天未完成。`:"目前没有超过3天未完成的待催户。";
       note.classList.toggle("hidden",!urgent.length);
       document.getElementById("urgentList").innerHTML=urgent.length?urgent.map(h=>householdHtml(h,true)).join(""):'<div class="inline-message blue">待催名单为空。每次更新回执后会自动重新计算。</div>';
+      document.getElementById("urgentGroup").open=urgent.length>0;
+      document.getElementById("urgentCount").textContent=urgent.length?`${urgent.length} 户待催`:"暂无待催";
       ensureTagChecks();
       const tags=["全部",...TAG_OPTIONS];
       document.getElementById("taskFilters").innerHTML=tags.map(t=>`<button type="button" class="filter-chip" data-task-filter="${t}" aria-pressed="${(n.activeFilter||"全部")===t}">${t}</button>`).join("");
       const filter=n.activeFilter||"全部";
       const rows=n.households.filter(h=>filter==="全部"||h.tags.includes(filter)).sort((a,b)=>(isUrgent(b)?1:0)-(isUrgent(a)?1:0)||a.done-b.done);
       document.getElementById("householdList").innerHTML=rows.length?rows.map(h=>householdHtml(h)).join(""):'<div class="inline-message blue">这个标签下暂时没有住户。</div>';
+      document.getElementById("householdCount").textContent=`${filter==="全部"?"全部":filter} · ${rows.length} 户`;
     }
     function renderMaterials(){
       const n=activeNotice(),base=(state.settings.publishBase||""),input=document.getElementById("publishBase");if(input && document.activeElement!==input)input.value=base;
