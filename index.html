@@ -16,8 +16,9 @@
       --radius:12px;--font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",SimHei,sans-serif;
     }
     *{box-sizing:border-box}
-    html{font-size:20px;scroll-behavior:auto}
-    body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font);font-size:20px;line-height:1.8;min-width:0;overflow-x:hidden;border-top:8px solid var(--green)}
+    html{font-size:20px;scroll-behavior:auto;overscroll-behavior-y:contain}
+    @media (hover:hover) and (pointer:fine){html{scroll-behavior:smooth}}
+    body{margin:0;background:var(--ground);color:var(--ink);font-family:var(--font);font-size:20px;line-height:1.8;min-width:0;overflow-x:hidden;overscroll-behavior:contain;border-top:8px solid var(--green)}
     button,input,textarea,select{font:inherit}
     button,.btn,label[for],summary{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
     button,.btn{min-height:60px;border:2px solid transparent;border-radius:12px;padding:10px 20px;font-weight:800;line-height:1.35;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation}
@@ -349,6 +350,7 @@
     .source-action{min-height:38px}
     .section-head h2{font-weight:700}
     .panel-head h3{font-size:19px;font-weight:700}
+    .source-box,.stage-surface,.elder-read,.list-group .stack{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
     #printSheet{display:none}
     @media (max-width:900px){
       .brand-logo{width:104px;height:104px}
@@ -1830,7 +1832,7 @@
       careSection.classList.toggle("hidden",!care);careSection.hidden=!care;
       dispatchSection.classList.toggle("hidden",care);dispatchSection.hidden=care;
       document.querySelectorAll(".primary-nav [data-section]").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.section===name)));
-      if(!care)renderDispatchTab();window.scrollTo({top:0,behavior:"auto"});
+      if(!care)renderDispatchTab();window.scrollTo({top:0});
     }
     function showCareModule(name){
       state.careModule=name;saveState();lastRender.careModule="";renderCareModule();
