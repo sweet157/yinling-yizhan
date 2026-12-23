@@ -194,9 +194,6 @@
     .dispatch-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 18px}
     .dispatch-tab{background:#fff;color:var(--ink);border-color:var(--line)}
     .dispatch-tab[aria-selected="true"]{background:var(--blue);color:#fff;border-color:var(--blue)}
-    .location-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-    .location{background:var(--blue-soft);border:2px solid #7f9cbd;border-radius:10px;padding:12px;font-weight:800;min-height:72px;display:flex;align-items:center;gap:10px}
-    .location::before{content:"";width:12px;height:12px;background:var(--blue);border-radius:50%;flex:0 0 auto}
     .publish-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.75fr);gap:20px}
     .qr-box{background:#fff;border:2px solid var(--line-strong);border-radius:12px;padding:16px;text-align:center}
     .qr-box svg{display:block;width:min(100%,300px);height:auto;margin:0 auto 10px}
@@ -346,7 +343,6 @@
       .output-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
       .handoff,.publish-grid{grid-template-columns:1fr}
       .task-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
       .archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     }
     @media (max-width:640px){
@@ -380,7 +376,6 @@
       .phone-line,.form-grid{grid-template-columns:1fr}
       .status-row{grid-template-columns:1fr}
       .task-summary{grid-template-columns:1fr 1fr}
-      .location-grid{grid-template-columns:1fr}
       .dispatch-tabs{grid-template-columns:1fr}
       .archive-grid{grid-template-columns:1fr}
       .panel-head{display:block}
@@ -618,7 +613,7 @@
           <div class="section-head">
             <span class="section-kicker">触达调度中心</span>
             <h2>让人把页面带到老人眼前，再确认去没去办</h2>
-            <p>物料、点位、二维码、上门、回执和催办放在同一张触达看板上。</p>
+            <p>物料、二维码、上门、回执和催办放在同一张触达看板上。</p>
           </div>
           <div class="task-summary" id="dispatchSummary"></div>
           <div class="dispatch-tabs" role="tablist" aria-label="迅达万家工作区">
@@ -669,14 +664,7 @@
               <div><h3>张贴物料与“桑榆播报”发布</h3><p>每条通知自动配套二维码卡、A3 张贴版、群转发图和语音。</p></div>
               <button type="button" class="blue" id="backTasksBtn">返回上门回执</button>
             </div>
-            <h4>老人一定会经过的点位</h4>
-            <div class="location-grid" aria-label="建议张贴位置">
-              <div class="location">菜市场</div><div class="location">药店</div><div class="location">理发店</div><div class="location">小卖部</div>
-              <div class="location">电梯</div><div class="location">社区医院</div><div class="location">老年活动室</div><div class="location">棋牌角</div>
-            </div>
-            <div class="inline-message blue">张贴建议已按老人出门、买菜、看病、聊天动线排好，不提供“只贴公告栏”的版本。</div>
-
-            <div class="publish-grid" style="margin-top:22px">
+            <div class="publish-grid" style="margin-top:6px">
               <div>
                 <label class="field-label" for="publishBase">发布地址前缀（在线网页通常留空）</label>
                 <input id="publishBase" type="url" inputmode="url" placeholder="例如：社区内网地址/index.html">
