@@ -1128,30 +1128,98 @@
         if(!needle)return "";
         return sentences.find(s=>s.includes(needle)) || sentences.find(s=>needle.includes(s)) || "";
       };
-      const clauseWith=re=>{
-        const m=clean.match(re);if(!m)return "";
-        const idx=m.index+Math.max(0,m[0].indexOf(m[1]||m[0]));
-        const around=clean.slice(Math.max(0,clean.lastIndexOf("。",idx)+1),clean.indexOf("。",idx)+1 || clean.length);
-        const quote=foundQuote(m[0]) || around.trim();
-        return {value:(m[1]||m[0]).replace(/^[，,：:\s]+|[，,。；：\s]+$/g,""),quote};
-      };
-      const who=clauseWith(/(?:凡|针对|面向|请)?([^，。；\n]{1,36}(?:居民|住户|人员|老人|业主|用户|家长|学生))[^，。；\n]*/);
-      const matter=clauseWith(/((?:办理|缴纳|参加|参与|开展|进行|领取|申请|申报|核验|年审|体检|停水|停电|登记|接种|更换|维修)[^，。；\n]{0,30})/);
-      const bring=clauseWith(/(?:携带|带上|需带|请带|提供)([^，。；\n]{1,36})/);
-      const where=clauseWith(/(?:到|前往|地点[：:]?|在)([^，。；\n]{2,38}(?:中心|社区|医院|服务站|服务点|大厅|营业厅|营业网点|窗口|室|站|馆|处|点))/);
-      const when=clauseWith(/((?:20\d{2}年)?(?:\d{1,2}月\d{1,2}日|即日起|今日|明日|本月底|年底)(?:至|\-|—)?(?:(?:\d{1,2}月)?\d{1,2}日)?(?:前|起)?(?:每天|上午|下午|晚上)?[\d:：—\-至到前起后]*)/);
-      const cost=clauseWith(/(每人每年\d+(?:\.\d+)?元|每人\d+(?:\.\d+)?元|\d+(?:\.\d+)?元|免费|收费标准[^，。；\n]*|有效期[^，。；\n]*)/);
-      function field(result,fallbackConfidence){
-        if(!result || !result.value)return {value:"",confidence:"missing",quote:""};
-        return {value:result.value,confidence:fallbackConfidence||"explicit",quote:result.quote||result.value};
+      const clauses=s=>s.split(/[，；,;]/).map(x=>x.trim()).filter(Boolean);
+      const WHO_WORD=/居民|住户|人员|老人|老年人|长者|业主|用户|家长|学生|职工|村民|群众|退休人员|残疾人|低保对象|优抚对象/;
+      const WHO_BAD=/丰富|推进|增强|提升|精神文化|获得感|幸福感|建设|生活水平|关怀|关爱/;
+      const WHO_QUAL=/参保|年满|\d+周岁|\d+岁|户籍|常住|本辖区|独居|高龄|持有|本市|本区|本街道|退休|残疾|低保|优抚|男性|女性|在册|登记/;
+      const MATTER_VERB=/开展|组织|举办|举行|参加|参与|办理|缴纳|交纳|领取|申请|申报|核验|年审|年检|体检|登记|接种|更换|维修|停水|停电|讲座|培训|比赛|展览|慰问|走访|采集|认证|报名|预约|咨询|招募|宣传|缴费|续费|报销|改造|排查|普查|演练|招聘|发放|补发/;
+      const BRING_VERB=/携带|带上|需带|请带|提供|备好|备齐|持有|持本人|凭本人|凭|出示/;
+      const WHERE_PREP=/到|至|前往|去|在|通过|地点|地址|设于|设在|搬迁至/;
+      const WHERE_SUFFIX=/中心|社区|村委会|居委会|医院|卫生院|服务站|服务点|大厅|营业厅|网点|窗口|室|站|馆|处|点|所|广场|公园|学校|俱乐部|活动室|文化室|礼堂|会所|驿站|银行|邮局|超市|市场|商场|APP|小程序|公众号/;
+      const BUILDING=/[^\s，,、；:：]*(?:\d+[至到\-~—]\d+栋|\d+栋|\d+幢|\d+号楼|\d+单元)/;
+      const WHERE_BAD=/丰富|推进|增强|提升|精神文化|获得感|幸福感|友好型|生活水平|关怀|关爱|前一天|晚上|请勿|禁止|额满|控制在/;
+      const tailPunc=/[。！？；，,、\s]+$/;
+      const REFERRAL=/^(本|我|该|此)(社区|辖区|市|区|街道|小区|村|镇)$/;
+      const MATTER_CUT=/[：:，,]|于|在|到|至|通过|携带|请|凡|居民|老人|住户|人员|每天|上午|下午|晚上|早上|中午|即日起/;
+      const cleanTail=s=>s.replace(/的通知$|的公告$|的启事$|公告$|通知$/,"").replace(tailPunc,"").trim();
+      const bodyClauses=s=>{const i=s.indexOf("：");let b=s;if(i>=0&&/通知|公告|启事/.test(s.slice(0,i)))b=s.slice(i+1);return clauses(b);};
+
+      function extractWho(){
+        const cands=[];
+        for(const s of sentences){
+          const w=s.match(WHO_WORD); if(!w)continue;
+          if(WHO_BAD.test(s)&&!WHO_QUAL.test(s))continue;
+          const wi=s.indexOf(w[0]);
+          let seg=cleanTail(s.slice(0,wi+w[0].length).split(/[，,：:]/).pop());
+          if(seg)cands.push({seg,qual:WHO_QUAL.test(s)?1:0});
+        }
+        cands.sort((a,b)=>b.qual-a.qual);
+        return cands[0]?cands[0].seg:"";
+      }
+      function extractMatter(){
+        for(const s of sentences){
+          if(/(通知|公告|启事)$/.test(s.trim())||/^关于/.test(s.trim()))continue;
+          for(const c of bodyClauses(s)){
+            const v=c.match(MATTER_VERB); if(!v)continue;
+            let seg=c.slice(c.indexOf(v[0]));
+            const cut=seg.search(MATTER_CUT); if(cut>0)seg=seg.slice(0,cut);
+            seg=cleanTail(seg); if(seg)return seg;
+          }
+        }
+        return "";
+      }
+      function extractBring(){
+        for(const s of sentences)for(const c of clauses(s)){
+          if(/持续|保持|维持|坚持|支持/.test(c))continue;
+          const v=c.match(BRING_VERB); if(!v)continue;
+          let seg=c.slice(c.indexOf(v[0])+v[0].length);
+          const cut=seg.search(/到|至|前往|去|在|往|通过|进行|办理|登记|领取|参加|报名|预约/);
+          if(cut>=0)seg=seg.slice(0,cut);
+          seg=cleanTail(seg).replace(/^[，,和与]+/,"");
+          if(!seg||WHO_WORD.test(seg))continue;
+          return seg;
+        }
+        return "";
+      }
+      function extractWhere(){
+        const out=[];
+        for(const s of sentences)for(const c of clauses(s)){
+          if(WHERE_BAD.test(c))continue;
+          if(/户籍|常住|本社区|本辖区|本市|本区|本街道/.test(c)&&!WHERE_SUFFIX.test(c)&&!BUILDING.test(c))continue;
+          for(let part of c.split(/、|或|和/)){
+            const p=part.match(WHERE_PREP);
+            const rest=p?part.slice(part.indexOf(p[0])+p[0].length):part;
+            let m=rest.match(/[^\s，,、；:：]*(?:楼|层)?[^\s，,、；:：]*?(?:中心|社区|村委会|居委会|医院|卫生院|服务站|服务点|大厅|营业厅|网点|窗口|室|站|馆|处|点|所|广场|公园|学校|俱乐部|活动室|文化室|礼堂|会所|驿站|银行|邮局|超市|市场|商场|APP|小程序|公众号)/);
+            if(!m)m=rest.match(BUILDING);
+            if(m){const v=cleanTail(m[0]);if(!REFERRAL.test(v)&&!/友好型社区/.test(v))out.push(v);}
+          }
+        }
+        return [...new Set(out)].join("、");
+      }
+      function extractWhen(){
+        const raw=[];
+        const re=/(?:20\d{2}年)?\d{1,2}月\d{1,2}日(?:至|到|—|-|~)(?:\d{1,2}月)?\d{1,2}日?(?:每天|上午|下午|晚上|早上|中午|全天)?(?:\d{1,2}(?:时|点)\d{0,2}分?(?:至|到|—|-|~)\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2}(?:至|到|—|-|~)\d{1,2}:\d{2}|\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2})?(?:前|之前|截止)?/g;
+        const re2=/(?:20\d{2}年)?\d{1,2}月\d{1,2}日(?:每天|上午|下午|晚上|早上|中午|全天)?(?:\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2})?(?:前|之前|截止)?/g;
+        for(const s of sentences){let m;while((m=re.exec(s))||(m=re2.exec(s)))raw.push(m[0]);}
+        const keep=raw.filter(a=>!raw.some(b=>b!==a&&b.includes(a)));
+        return [...new Set(keep)].join("；");
+      }
+      function extractCost(){
+        if(/不收取任何费用|不收费|免收费用|免收|无偿|免费|公益/.test(text))return /免费|公益/.test(text)?"免费":"免费（不收取任何费用）";
+        const m=text.match(/每人每年\d+(?:\.\d+)?元|每人\d+(?:\.\d+)?元|\d+(?:\.\d+)?元|工本费\d*元|押金\d*元/);
+        return m?m[0]:"";
+      }
+      function pack(key,value){
+        if(!value)return {value:"",confidence:"missing",quote:""};
+        return {value:value,confidence:key==="who"?"inferred":"explicit",quote:foundQuote(value)||value};
       }
       return {
-        who:field(who,"inferred"),
-        matter:field(matter,"explicit"),
-        bring:field(bring,"explicit"),
-        where:field(where,"explicit"),
-        when:field(when,"explicit"),
-        cost:field(cost,"explicit")
+        who:pack("who",extractWho()),
+        matter:pack("matter",extractMatter()),
+        bring:pack("bring",extractBring()),
+        where:pack("where",extractWhere()),
+        when:pack("when",extractWhen()),
+        cost:pack("cost",extractCost())
       };
     }
     function parseText(text){
