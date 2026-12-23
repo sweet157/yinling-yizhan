@@ -8,12 +8,12 @@
   <title>银龄驿站｜智助桑榆・迅达万家</title>
   <style>
     :root{
-      --green:#0d4a38;--green-2:#126149;--green-soft:#e8f2ed;
-      --blue:#173d6a;--blue-2:#24578f;--blue-soft:#eaf0f8;
-      --ink:#17231e;--muted:#3b4a43;--paper:#fff;--ground:#e9efeb;
-      --line:#b8c6be;--line-strong:#74867c;--warn:#8a3a1b;--warn-soft:#fff0d6;
-      --ok:#0d6947;--danger:#8b261d;--shadow:0 4px 0 rgba(23,35,30,.10),0 14px 30px rgba(23,35,30,.06);
-      --radius:14px;--font:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",SimHei,sans-serif;
+      --green:#156049;--green-2:#1d7359;--green-soft:#eef4f1;
+      --blue:#2f6db3;--blue-2:#3f7fc4;--blue-soft:#eef3f9;
+      --ink:#1b2421;--muted:#627069;--paper:#fff;--ground:#f5f6f8;
+      --line:#e6e9ee;--line-strong:#c4ccd3;--warn:#8a3a1b;--warn-soft:#fff4e8;
+      --ok:#0d6947;--danger:#8b261d;--shadow:0 1px 2px rgba(18,28,24,.06);
+      --radius:12px;--font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",SimHei,sans-serif;
     }
     *{box-sizing:border-box}
     html{font-size:20px;scroll-behavior:auto}
@@ -120,9 +120,6 @@
     .button-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:16px}
     .button-row > *{flex:0 1 auto}
     .button-row .grow{flex:1 1 260px}
-    .template-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
-    .template-btn{background:#fff;color:var(--green);border-color:var(--line-strong);justify-content:flex-start;text-align:left}
-    .template-btn:hover{background:var(--green-soft);border-color:var(--green)}
     .upload-box{border:3px dashed var(--line-strong);border-radius:12px;background:#fbfcfa;padding:18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
     .upload-box input{position:absolute;width:1px;height:1px;opacity:0}
     .upload-label{margin:0}
@@ -282,6 +279,63 @@
     .elder-original-image{display:block;max-width:100%;width:auto;margin:14px auto 0;border:2px solid var(--line)}
     .elder-footer{text-align:center;font-size:14px;color:#4a5952;margin-top:26px}
     /* 打印区平时不可见；打印时只显示打印内容 */
+    /* ===== 现代简洁视觉覆盖层（工作人员端） ===== */
+    body{background:var(--ground);font-size:15px;line-height:1.65;border-top:0}
+    #careSection,#dispatchSection{background:var(--ground);padding-bottom:32px}
+    #careSection::before,#careSection::after,#dispatchSection::before,#dispatchSection::after{display:none}
+    button,.btn{min-height:38px;border-radius:8px;padding:8px 16px;font-weight:600;font-size:15px;line-height:1.3}
+    button:not(:disabled):active,.btn:active{transform:none;filter:none;box-shadow:none}
+    button.secondary,.btn.secondary{background:#fff;color:var(--green);border-color:var(--line-strong)}
+    button.plain,.btn.plain{background:#fff;color:var(--ink);border-color:var(--line-strong)}
+    .site-header{background:#fff;border-bottom:1px solid var(--line)}
+    .brand-row{padding:18px 0 14px;gap:16px}
+    .brand-logo{width:56px;height:56px;border-radius:16px;box-shadow:none;border:1px solid var(--line)}
+    .brand-copy h1{font-size:22px;letter-spacing:.02em}
+    .brand-copy .subtitle{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+    .home-summary{background:#fff;border-top:0;border-bottom:1px solid var(--line)}
+    .home-message{border-left:0;padding:14px 4px;font-weight:600;color:var(--ink)}
+    .metric{border-left:1px solid var(--line)}
+    .metric strong{font-size:28px;color:var(--green)}
+    .metric span{font-size:13px;font-weight:600;color:var(--muted)}
+    .primary-nav{background:#fff;border-bottom:1px solid var(--line)}
+    .primary-nav button{min-height:52px;border-radius:0;background:#fff;color:var(--muted);font-size:15px;font-weight:600;border-bottom:2px solid transparent}
+    .primary-nav button[aria-selected="true"]{background:#fff;color:var(--green);border-bottom-color:var(--green)}
+    .primary-nav button[data-section="dispatch"][aria-selected="true"]{background:#fff;color:var(--blue);border-bottom-color:var(--blue)}
+    .primary-nav .nav-kicker{font-size:12px;font-weight:500}
+    .section-head{padding:24px 0 16px}
+    .section-kicker{padding:2px 10px;background:var(--green-soft);color:var(--green);border-radius:6px;font-size:12px;font-weight:600}
+    .blue-theme .section-kicker{background:var(--blue-soft);color:var(--blue)}
+    .section-head h2{font-size:24px;margin:10px 0 6px}
+    .section-head p{font-size:14px}
+    .notice-bar{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:var(--shadow)}
+    .field-card,.household-card,.summary-tile,.material-card,.archive-card,.qr-box{border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+    .module-tab,.output-tab,.dispatch-tab{background:#fff;border:1px solid var(--line);border-radius:9px;font-weight:600}
+    .module-tab[aria-selected="true"],.output-tab[aria-selected="true"]{background:var(--green-soft);color:var(--green);border-color:var(--green-soft)}
+    .dispatch-tab[aria-selected="true"]{background:var(--blue-soft);color:var(--blue);border-color:var(--blue-soft)}
+    .module-no{font-size:20px}
+    input[type=text],input[type=tel],input[type=url],select,textarea{border:1px solid var(--line-strong);border-radius:8px;min-height:42px;padding:9px 12px;font-size:15px}
+    input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(21,96,73,.12)}
+    .field-label{font-size:14px;font-weight:600}
+    .help{font-size:13px;color:var(--muted)}
+    .inline-message{border-left:3px solid var(--green);background:var(--green-soft);padding:10px 14px;font-weight:500;border-radius:0 8px 8px 0}
+    .tag{border:1px solid var(--line-strong);background:#f3f5f7;color:var(--muted);font-size:13px;font-weight:600;padding:1px 9px}
+    .household-name{font-size:17px}
+    .house-meta{font-size:13px}
+    .house-note{font-size:13px;background:#fff8ef;border-radius:8px}
+    .confidence{min-height:28px;font-size:13px;font-weight:600;border-width:1px}
+    .source-box{background:#fafbfc;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.8}
+    .filter-chip{border:1px solid var(--line-strong);border-radius:8px;padding:6px 12px;font-size:14px}
+    .script-box{border-radius:10px;font-size:16px}
+    .bulk-box{border:1px dashed var(--line-strong);border-radius:10px}
+    .upload-box{border:1px dashed var(--line-strong);border-radius:10px}
+    .brand-logo{border-radius:50%}
+    .field-title{font-size:17px;font-weight:700}
+    .field-card textarea{min-height:64px}
+    .household-card.urgent{border:1px solid #e0a06a;background:#fff8f1}
+    .source-action{min-height:38px}
+    .section-head h2{font-weight:700}
+    .panel-head h3{font-size:19px;font-weight:700}
     #printSheet{display:none}
     @media (max-width:900px){
       .brand-logo{width:104px;height:104px}
@@ -312,7 +366,7 @@
       .elder-toolbar .voice-toggle{width:auto;min-width:0;max-width:190px;padding:6px 10px;flex:0 1 auto}
       .primary-nav button{min-height:78px;font-size:22px;padding:8px 10px}
       .primary-nav .nav-kicker{font-size:17px}
-      .grid-2,.grid-3,.template-grid,.material-cards{grid-template-columns:1fr}
+      .grid-2,.grid-3,.material-cards{grid-template-columns:1fr}
       .module-tabs{grid-template-columns:1fr 1fr}
       .module-tab{padding:12px 10px;font-size:20px}
       .module-no{font-size:28px}
@@ -475,9 +529,6 @@
                 <button type="button" class="plain" id="clearDraftBtn">清空当前草稿</button>
               </div>
               <div id="inputStatus" class="inline-message hidden" role="status"></div>
-
-              <h4 style="margin-top:24px">常用模板</h4>
-              <div class="template-grid" id="templateGrid"></div>
 
               <h4 style="margin-top:24px">纸质通知照片取字</h4>
               <div class="upload-box">
@@ -875,8 +926,7 @@
       return {id:uid("notice"),templateId:"",title:"未命名通知",sourceName:"南湖社区",originalText:"",originalImage:"",phone:"",fields:Object.fromEntries(FIELD_META.map(f=>[f.key,{value:"",confidence:"missing",quote:""}])),parsed:false,createdAt:Date.now(),updatedAt:Date.now(),households:defaultHouseholds(),activeOutput:"card",activeFilter:""};
     }
     function initialState(){
-      const first = makeNoticeFromTemplate(TEMPLATES[0]);
-      first.id = "notice_demo_subsidy";
+      const first = freshNotice();
       return {version:1,currentNoticeId:first.id,notices:[first],settings:{voiceOn:true,publishBase:""},careModule:"input",outputType:"card",dispatchTab:"tasks"};
     }
     function loadState(){
@@ -1544,10 +1594,6 @@
       const sel=document.getElementById("noticeSelect");if(!sel)return;
       sel.innerHTML=state.notices.map(n=>`<option value="${esc(n.id)}" ${n.id===state.currentNoticeId?"selected":""}>${esc(n.title)}${n.parsed?"":"（草稿）"}</option>`).join("");
     }
-    function renderTemplateButtons(){
-      const grid=document.getElementById("templateGrid");if(!grid)return;
-      grid.innerHTML=TEMPLATES.map(t=>`<button type="button" class="template-btn" data-template="${t.id}">${esc(t.name)}</button>`).join("");
-    }
     function renderInput(){
       const n=activeNotice(),ta=document.getElementById("originalText");if(ta && ta.value!==n.originalText)ta.value=n.originalText;
       const preview=document.getElementById("photoPreview");if(n.originalImage){preview.src=n.originalImage;preview.classList.remove("hidden");}else{preview.classList.add("hidden");preview.removeAttribute("src");}
@@ -1751,7 +1797,7 @@
       if(tab==="tasks")renderDispatchTasks();if(tab==="materials")renderMaterials();if(tab==="board")renderBoard();
     }
     function renderAll(){
-      renderNoticeSelect();renderTemplateButtons();renderCareModule();renderDispatchTab();
+      renderNoticeSelect();renderCareModule();renderDispatchTab();
       const vt=document.getElementById("staffVoiceToggle");if(vt){vt.setAttribute("aria-pressed",String(state.settings.voiceOn));vt.textContent=state.settings.voiceOn?"🔊 语音开":"🔇 语音关";}
     }
     function showSection(name){
@@ -1803,15 +1849,6 @@
       n.originalText=text;n.fields=parseText(text);n.phone=n.phone||extractPhone(text);n.title=deriveTitle(text,n.title==="未命名通知"?"未命名通知":n.title);n.templateId=(TEMPLATES.find(t=>t.text.replace(/\s+/g,"")===text.replace(/\s+/g,""))||{}).id||"";n.parsed=true;n.updatedAt=Date.now();
       FIELD_META.forEach(m=>{if(n.fields[m.key] && !n.fields[m.key].quote && n.fields[m.key].value)n.fields[m.key].quote=n.fields[m.key].value;});
       saveState();renderAll();showCareModule("parse");setInlineStatus("parseStatus","已拆成六项。请逐项核对：黄底为推断项，空值必须保留“原文未提”，人工改过的字段会显示“人工确认”。","");
-    }
-    function useTemplate(id){
-      const tpl=TEMPLATES.find(t=>t.id===id);if(!tpl)return;
-      const old=activeNotice();if(old.templateId==="new_unused" || (!old.originalText && !old.parsed)){
-        Object.assign(old,{templateId:tpl.id,title:tpl.title,originalText:tpl.text,originalImage:"",phone:extractPhone(tpl.text),fields:clone(tpl.fields),parsed:true,updatedAt:Date.now()});
-      }else{
-        const n=makeNoticeFromTemplate(tpl);state.notices.push(n);state.currentNoticeId=n.id;
-      }
-      state.careModule="input";saveState();renderAll();setInlineStatus("inputStatus","模板已载入。可直接修改原文，再点“识别原文并拆解六项”。","");
     }
     function updateField(key,value){
       const n=activeNotice(),f=n.fields[key]||(n.fields[key]={value:"",confidence:"missing",quote:""});
@@ -1904,7 +1941,6 @@
       document.querySelector(".dispatch-tabs").addEventListener("click",e=>{const b=e.target.closest("[data-dispatch-tab]");if(b)showDispatchTab(b.dataset.dispatchTab);});
       document.getElementById("noticeSelect").addEventListener("change",e=>{state.currentNoticeId=e.target.value;saveState();renderAll();});
       document.getElementById("newNoticeBtn").addEventListener("click",createNewNotice);
-      document.getElementById("templateGrid").addEventListener("click",e=>{const b=e.target.closest("[data-template]");if(b)useTemplate(b.dataset.template);});
       document.getElementById("parseBtn").addEventListener("click",parseCurrent);
       document.getElementById("originalText").addEventListener("input",e=>{const n=activeNotice();n.originalText=e.target.value;n.updatedAt=Date.now();saveState();});
       document.getElementById("clearDraftBtn").addEventListener("click",()=>{if(!clearArmed){clearArmed=true;document.getElementById("clearDraftBtn").textContent="再点一次确认清空草稿";setTimeout(()=>{clearArmed=false;document.getElementById("clearDraftBtn").textContent="清空当前草稿";},5000);return;}clearArmed=false;const n=activeNotice();n.originalText="";n.originalImage="";n.fields=Object.fromEntries(FIELD_META.map(f=>[f.key,{value:"",confidence:"missing",quote:""}]));n.parsed=false;n.title="未命名通知";n.templateId="";saveState();renderAll();setInlineStatus("inputStatus","当前草稿已清空。","");});
