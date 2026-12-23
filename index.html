@@ -901,6 +901,8 @@
       const value = (activeNotice().fields[key] && activeNotice().fields[key].value || "").trim();
       return value || (useMissing ? missingText() : "");
     }
+    function whenLines(v){ return String(v||"").split("\n").map(s=>s.trim()).filter(Boolean); }
+    function whenInline(v){ return whenLines(v).join("；"); }
     function fieldConfidence(key){
       const f = activeNotice().fields[key];
       if(f && f.edited && (f.value || "").trim()) return "manual";
@@ -945,7 +947,13 @@
       notice = notice || activeNotice();
       const fields = FIELD_META.map(meta=>{
         const text = fieldValue(meta.key);
-        return `<div class="card-field"><b>${esc(meta.label)}</b>${wrapUnits(text,12).map((line,i)=>`<div class="card-line">${i===0?"":"　"}${esc(line)}</div>`).join("")}</div>`;
+        let body;
+        if(meta.key==="when"){
+          body = whenLines(text).map(line=>wrapUnits(line,12).map((ln,i)=>`<div class="card-line">${i===0?"":"　"}${esc(ln)}</div>`).join("")).join("");
+        }else{
+          body = wrapUnits(text,12).map((line,i)=>`<div class="card-line">${i===0?"":"　"}${esc(line)}</div>`).join("");
+        }
+        return `<div class="card-field"><b>${esc(meta.label)}</b>${body}</div>`;
       }).join("");
       return `<div class="paper-summary"><h3>${esc(notice.title)}</h3><div class="summary-band">请您看清下面六件事</div>${fields}<div style="margin-top:16px;border-top:3px solid #0d4a38;padding-top:10px;font-size:22px;font-weight:900;text-align:center">帮 TA 念一下</div></div>`;
     }
@@ -956,7 +964,7 @@
         `谁能办：${fieldValue("who")}。`,
         `要带什么：${fieldValue("bring")}。`,
         `去哪儿办：${fieldValue("where")}。`,
-        `什么时候办：${fieldValue("when")}。`,
+        `什么时候办：${whenInline(fieldValue("when"))}。`,
         `多少钱或多久：${fieldValue("cost")}。`,
         `如果有人让您转账、点陌生链接，请先打咨询电话 ${notice.phone || "XXX"} 核对。`
       ];
@@ -969,7 +977,7 @@
         ["who","谁",fieldValue("who")],
         ["bring","带什么",fieldValue("bring")],
         ["where","去哪",fieldValue("where")],
-        ["when","什么时候",fieldValue("when")]
+        ["when","什么时候",whenInline(fieldValue("when"))]
       ];
       return `<div class="four-grid">${items.map(([key,label,text])=>`<div class="four-cell">${ICONS[key]}<strong>${label}</strong><span>${esc(text)}</span></div>`).join("")}</div>${compact?"":'<div style="width:100%;margin-top:30px" class="inline-message">四格只讲动作；完整信息在“大字明白卡”和“白话口语稿”。</div>'}`;
     }
@@ -981,7 +989,7 @@
       let parts = [];
       if(who) parts.push(who);
       if(matter) parts.push(matter);
-      if(when) parts.push(when);
+      if(when) parts.push(whenInline(when));
       return parts.length ? parts.join("，") + "。" : `${n.title}，请点开桑榆播报听一遍。`;
     }
     function getPublishUrl(notice){
@@ -1196,13 +1204,38 @@
         }
         return [...new Set(out)].join("、");
       }
+      function whenLabel(t){
+        if(/前|之前|截止/.test(t)) return "截止时间";
+        if(/\d{1,2}月\d{1,2}日[^，,；]*(?:至|到|—|-|~)[^，,；]*\d{1,2}月\d{1,2}日/.test(t)) return "办理期限";
+        if(/时|点|分|:/.test(t)) return "活动时间";
+        return "时间";
+      }
+      function whenAction(clause, fallback){
+        const v=clause.match(MATTER_VERB);
+        let seg="";
+        if(v){
+          seg=clause.slice(clause.indexOf(v[0]));
+          const cut=seg.search(MATTER_CUT); if(cut>0)seg=seg.slice(0,cut);
+          seg=seg.replace(/时间为.*$/,"").replace(/时间是.*$/,"").replace(/(?:20\d{2}年)?\d{1,2}月\d{1,2}日(?:至|到|—|-|~)?(?:\d{1,2}月)?\d{1,2}日?/g,"").replace(/时间为|时间是/g,"");
+          seg=cleanTail(seg);
+          const pre=clause.slice(Math.max(0,clause.indexOf(v[0])-2),clause.indexOf(v[0]));
+          const pm=pre.match(/^(现场|上门|集中|免费|统一)/); if(pm)seg=pm[1]+seg;
+        }
+        return seg||fallback||"";
+      }
       function extractWhen(){
-        const raw=[];
-        const re=/(?:20\d{2}年)?\d{1,2}月\d{1,2}日(?:至|到|—|-|~)(?:\d{1,2}月)?\d{1,2}日?(?:每天|上午|下午|晚上|早上|中午|全天)?(?:\d{1,2}(?:时|点)\d{0,2}分?(?:至|到|—|-|~)\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2}(?:至|到|—|-|~)\d{1,2}:\d{2}|\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2})?(?:前|之前|截止)?/g;
-        const re2=/(?:20\d{2}年)?\d{1,2}月\d{1,2}日(?:每天|上午|下午|晚上|早上|中午|全天)?(?:\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2})?(?:前|之前|截止)?/g;
-        for(const s of sentences){let m;while((m=re.exec(s))||(m=re2.exec(s)))raw.push(m[0]);}
-        const keep=raw.filter(a=>!raw.some(b=>b!==a&&b.includes(a)));
-        return [...new Set(keep)].join("；");
+        const fallback=extractMatter();
+        const date=/((?:20\d{2}年)?\d{1,2}月\d{1,2}日(?:(?:至|到|—|-|~)(?:\d{1,2}月)?\d{1,2}日)?)/.source;
+        const tod=/((?:每天|上午|下午|晚上|早上|中午|全天)?(?:\d{1,2}(?:时|点)\d{0,2}分?(?:至|到|—|-|~)\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2}(?:至|到|—|-|~)\d{1,2}:\d{2}|\d{1,2}(?:时|点)\d{0,2}分?|\d{1,2}:\d{2})?)/.source;
+        const re=new RegExp(date+tod+"(?:前|之前|截止)?","g");
+        const items=[];
+        for(const s of sentences){let m;while((m=re.exec(s))){
+          const time=m[0]; if(!/月/.test(time))continue;
+          const clause=clauses(s).find(c=>c.includes(time))||s;
+          items.push({time,label:whenLabel(time),action:whenAction(clause,fallback)});
+        }}
+        const keep=items.filter(a=>!items.some(b=>b!==a&&b.time.includes(a.time)));
+        return keep.map(it=>`【${it.label}】${it.time}${it.action?"（"+it.action+"）":""}`).join("\n");
       }
       function extractCost(){
         if(/不收取任何费用|不收费|免收费用|免收|无偿|免费|公益/.test(text))return /免费|公益/.test(text)?"免费":"免费（不收取任何费用）";
@@ -1213,7 +1246,7 @@
         if(!value)return {value:"",confidence:"missing",quote:""};
         return {value:value,confidence:key==="who"?"inferred":"explicit",quote:foundQuote(value)||value};
       }
-      return {
+      const fields={
         who:pack("who",extractWho()),
         matter:pack("matter",extractMatter()),
         bring:pack("bring",extractBring()),
@@ -1221,6 +1254,9 @@
         when:pack("when",extractWhen()),
         cost:pack("cost",extractCost())
       };
+      const wl=whenLines(fields.when.value);
+      fields.when.quote=wl.map(l=>foundQuote(l.replace(/^【[^】]*】/,"").replace(/（[^）]*）$/,"").trim())).filter(Boolean).join(" ")||fields.when.value;
+      return fields;
     }
     function parseText(text){
       const normalized=String(text||"").replace(/\s+/g,"");
@@ -1241,7 +1277,8 @@
       FIELD_META.forEach((meta,idx)=>{
         const f=n.fields[meta.key]||{};const value=(f.value||"").trim();
         if(!value)return;
-        items.push({key:meta.key,no:idx+1,label:meta.label,value,quote:f.quote||""});
+        const locators = meta.key==="when" ? whenLines(value).map(line=>line.replace(/^【[^】]*】/,"").replace(/（[^）]*）$/,"").trim()).filter(Boolean) : [value];
+        items.push({key:meta.key,no:idx+1,label:meta.label,value,quote:f.quote||"",locators});
       });
       return items;
     }
@@ -1255,7 +1292,7 @@
     }
     function renderSentence(sentence,items){
       const hits=[];
-      items.forEach(it=>{const loc=locateInSentence(sentence,it.value);if(loc)hits.push({it,start:loc[0],end:loc[1]});});
+      items.forEach(it=>{it.locators.forEach(loc=>{const l=locateInSentence(sentence,loc);if(l)hits.push({it,start:l[0],end:l[1]});});});
       if(!hits.length)return esc(sentence);
       hits.sort((a,b)=>a.start-b.start||(b.end-a.end));
       const groups=[];
@@ -1395,7 +1432,9 @@
       ctx.fillStyle="#173d6a";ctx.font='900 36px "Microsoft YaHei",sans-serif';
       let fy=y+62;["who","where","when"].forEach(key=>{
         ctx.fillStyle="#173d6a";ctx.font='900 30px "Microsoft YaHei",sans-serif';ctx.fillText(FIELD_META.find(m=>m.key===key).label+"：",90,fy);
-        ctx.fillStyle="#111";ctx.font='700 28px "Microsoft YaHei",sans-serif';fy=drawWrapped(ctx,fieldValue(key),220,fy,420,42,2)+24;
+        ctx.fillStyle="#111";ctx.font='700 28px "Microsoft YaHei",sans-serif';
+        const bodyLines = key==="when"?whenLines(fieldValue(key)):[fieldValue(key)];
+        bodyLines.forEach(ln=>{fy=drawWrapped(ctx,ln,220,fy,420,42,2)+24;});
       });
       try{
         const qr=makeQR(getPublishUrl(notice)),q=72,module=4.8;ctx.fillStyle="#fff";ctx.fillRect(730,y,290,360);ctx.fillStyle="#111";
@@ -1603,7 +1642,7 @@
 
     function scriptText(notice){
       notice=notice||activeNotice();const or=(v)=>v||"原文没有说明，我陪您打电话问社区";
-      return `您好，我是社区工作人员。您家有一件事要办：${or(fieldValue("matter",false))}。要带什么：${or(fieldValue("bring",false))}。去哪：${or(fieldValue("where",false))}。什么时候前办完：${or(fieldValue("when",false))}。您腿脚不方便或没听明白都没关系，我可以帮您。`;
+      return `您好，我是社区工作人员。您家有一件事要办：${or(fieldValue("matter",false))}。要带什么：${or(fieldValue("bring",false))}。去哪：${or(fieldValue("where",false))}。什么时候前办完：${or(whenInline(fieldValue("when",false)))}。您腿脚不方便或没听明白都没关系，我可以帮您。`;
     }
     function renderDispatchSummary(){
       const n=activeNotice(),s=reachStats(n),urgent=n.households.filter(isUrgent).length,replied=n.households.filter(h=>h.status).length;
@@ -1646,7 +1685,7 @@
       document.getElementById("publishBoundary").textContent=isUsableWebBase()?"当前前缀是可访问的 http(s) 地址，二维码可跨设备定位本条通知。":"请通过 http(s) 在线打开本网页，或填写一个可访问的发布地址前缀；这样二维码才能在其他手机上打开。";
       const mini=`<div class="mini-qr-card">${qr}<strong>${esc(n.title)}</strong><div class="read-aloud-note">帮 TA 念一下</div><span>扫码听语音播报</span></div>`;
       document.getElementById("cutPreview").innerHTML=`<div class="mini-qr-grid">${mini.repeat(4)}</div>`;
-      document.getElementById("posterPreview").innerHTML=`<div class="summary-band" style="background:var(--blue);color:#fff;padding:10px;font-weight:900">${esc(n.title)}</div><p style="font-size:24px;font-weight:900">${esc(groupSummary())}</p><p><b>${esc(fieldValue("where"))}</b><br>${esc(fieldValue("when"))}</p><div style="text-align:center;max-width:190px;margin:auto">${qr}<strong>帮 TA 念一下</strong><br>扫码听语音播报</div>`;
+      document.getElementById("posterPreview").innerHTML=`<div class="summary-band" style="background:var(--blue);color:#fff;padding:10px;font-weight:900">${esc(n.title)}</div><p style="font-size:24px;font-weight:900">${esc(groupSummary())}</p><p><b>${esc(fieldValue("where"))}</b><br>${esc(whenInline(fieldValue("when")))}</p><div style="text-align:center;max-width:190px;margin:auto">${qr}<strong>帮 TA 念一下</strong><br>扫码听语音播报</div>`;
       document.getElementById("groupSummary").textContent=groupSummary();
       const mv=document.getElementById("materialVoice");if(mv)mv.innerHTML=`<button type="button" class="blue" id="materialPlayVoice">▶ 听一遍语音</button>`;
       drawShareCanvas(n);
