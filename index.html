@@ -228,8 +228,18 @@
     .status-btn[data-status="没听懂"][aria-pressed="true"]{background:#9a4d13;border-color:#9a4d13}
     .status-btn[data-status="答应去办"][aria-pressed="true"]{background:#0d6947;border-color:#0d6947}
     .done-btn{width:100%;margin-top:8px;background:#fff;color:#0b5e42;border-color:#39806a}
-    .add-household{display:grid;grid-template-columns:1.1fr .6fr 1.3fr 1.3fr auto;gap:8px;align-items:end;margin-bottom:16px}
-    .add-household input,.add-household select{min-width:0}
+    .add-household{margin-bottom:16px}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+    .form-grid .span-2{grid-column:1/-1}
+    .add-household input,.add-household select,.add-household textarea{min-width:0}
+    .tag-checks{display:flex;flex-wrap:wrap;gap:8px 14px}
+    .tag-check{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:20px}
+    .house-meta{font-size:19px;color:var(--muted);margin-top:6px}
+    .house-note{font-size:19px;color:#5a4a2a;background:#fff6e9;border-radius:8px;padding:8px 10px;margin-top:6px}
+    .bulk-box{margin-top:18px;border:2px dashed var(--line-strong);border-radius:12px;padding:16px;background:#fff}
+    .bulk-box summary{font-weight:800;cursor:pointer}
+    .bulk-box textarea{width:100%;margin-top:10px;min-height:90px}
+    .mono{font-family:ui-monospace,Consolas,monospace}
     .script-box{background:var(--blue);color:#fff;border-radius:12px;padding:22px;font-size:24px;font-weight:700;line-height:1.9}
     .urgent-note{background:var(--warn-soft);border-left:6px solid #b24d16;padding:14px 16px;margin-bottom:16px;font-weight:800}
     .archive-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -284,8 +294,6 @@
       .task-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
       .location-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
       .archive-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .add-household{grid-template-columns:repeat(2,minmax(0,1fr))}
-      .add-household button{grid-column:1/-1}
     }
     @media (max-width:640px){
       .wrap{padding:0 14px}
@@ -315,7 +323,7 @@
       .four-cell{padding:12px;min-height:172px}
       .four-cell strong{font-size:24px}
       .four-cell span{font-size:20px}
-      .phone-line,.add-household{grid-template-columns:1fr}
+      .phone-line,.form-grid{grid-template-columns:1fr}
       .status-row{grid-template-columns:1fr}
       .task-summary{grid-template-columns:1fr 1fr}
       .location-grid{grid-template-columns:1fr}
@@ -581,20 +589,27 @@
             <h4 style="margin-top:24px">该敲哪几家</h4>
             <div class="filter-row" id="taskFilters" aria-label="上门户筛选"></div>
             <form class="add-household" id="addHouseholdForm">
-              <div><label class="field-label" for="houseName">户主称呼</label><input id="houseName" type="text" placeholder="例如：王阿姨" required></div>
-              <div><label class="field-label" for="houseAge">年龄</label><input id="houseAge" type="text" inputmode="numeric" placeholder="78" required></div>
-              <div><label class="field-label" for="housePhone">联系电话</label><input id="housePhone" type="tel" inputmode="tel" placeholder="可选"></div>
-              <div><label class="field-label" for="houseTags">重点标签</label>
-                <select id="houseTags">
-                  <option value="">普通户</option>
-                  <option value="高龄">高龄</option>
-                  <option value="独居">独居</option>
-                  <option value="子女不在身边">子女不在身边</option>
-                  <option value="高龄,独居,子女不在身边">高龄、独居、子女不在身边</option>
-                </select>
+              <div class="form-grid">
+                <div><label class="field-label" for="houseName">户主称呼</label><input id="houseName" type="text" placeholder="例如：王阿姨" required></div>
+                <div><label class="field-label" for="houseAge">年龄</label><input id="houseAge" type="text" inputmode="numeric" placeholder="78" required></div>
+                <div><label class="field-label" for="housePhone">联系电话</label><input id="housePhone" type="tel" inputmode="tel" placeholder="可选"></div>
+                <div><label class="field-label" for="houseAddress">住址 / 楼栋门牌</label><input id="houseAddress" type="text" placeholder="例如：3栋2单元501（可选）"></div>
+                <div class="span-2"><label class="field-label">重点标签（可多选）</label>
+                  <div class="tag-checks" id="houseTagChecks"></div>
+                </div>
+                <div><label class="field-label" for="houseNote">备注</label><input id="houseNote" type="text" placeholder="行动不便、卧床、视听力障碍、需陪同、偏好时段等（可选）"></div>
+                <div><label class="field-label" for="houseNextFollow">下次跟进日期</label><input id="houseNextFollow" type="date"></div>
               </div>
               <button type="submit" class="blue">加入上门清单</button>
             </form>
+            <details class="bulk-box">
+              <summary>批量导入一批老人</summary>
+              <p class="help">每行一户，字段用逗号分隔，顺序：称呼，年龄，电话，标签，住址，备注。标签之间用顿号分隔；电话、住址、备注可留空。示例：</p>
+              <p class="help mono">王阿姨,82,13800001001,高龄、独居,3栋2单元501,行动不便需陪同</p>
+              <textarea id="bulkTextarea" rows="4" placeholder="把表格里的名单复制到这里，每行一户"></textarea>
+              <div class="button-row"><button type="button" class="secondary" id="bulkImportBtn">按上面名单批量加入</button></div>
+              <div id="bulkStatus" class="inline-message hidden" role="status"></div>
+            </details>
             <div id="householdList" class="stack"></div>
           </section>
 
@@ -827,6 +842,14 @@
       if(!s) return fallback || "未命名通知";
       return s.length > 22 ? s.slice(0,22) + "…" : s;
     }
+    const TAG_OPTIONS=["高龄","独居","子女不在身边","残疾","低保","空巢","计生特殊家庭"];
+    function normalizeHousehold(h){
+      const base=Object.assign({id:uid("house"),name:"",age:"",phone:"",tags:[],address:"",note:"",followups:[],nextFollow:"",status:"",done:false,updatedAt:Date.now()},h||{});
+      base.tags=Array.isArray(base.tags)?base.tags.filter(t=>TAG_OPTIONS.includes(t)):[];
+      base.followups=Array.isArray(base.followups)?base.followups:[];
+      base.address=base.address||"";base.note=base.note||"";base.nextFollow=base.nextFollow||"";
+      return base;
+    }
     function defaultHouseholds(){
       const now = Date.now();
       return [
@@ -838,7 +861,7 @@
         {id:"h6",name:"刘爷爷",age:73,phone:"13800001006",tags:["独居"],status:"",done:false,updatedAt:now},
         {id:"h7",name:"孙奶奶",age:77,phone:"13800001007",tags:["子女不在身边"],status:"",done:false,updatedAt:now},
         {id:"h8",name:"何伯伯",age:81,phone:"13800001008",tags:["高龄"],status:"",done:false,updatedAt:now}
-      ];
+      ].map(normalizeHousehold);
     }
     function makeNoticeFromTemplate(tpl){
       return {
@@ -868,7 +891,7 @@
         data.notices.forEach(n=>{
           n.fields = n.fields || {};
           FIELD_META.forEach(f=>{ if(!n.fields[f.key]) n.fields[f.key] = {value:"",confidence:"missing",quote:""}; });
-          n.households = Array.isArray(n.households) ? n.households : [];
+          n.households = (Array.isArray(n.households) ? n.households : []).map(normalizeHousehold);
         });
         return data;
       }catch(e){ return initialState(); }
@@ -923,7 +946,13 @@
     function isUrgent(h){
       if(h.done) return false;
       if(h.status === "没听懂") return true;
-      return h.status === "答应去办" && Date.now() - Number(h.updatedAt || 0) > 3*86400000;
+      if(h.status === "答应去办" && Date.now() - Number(h.updatedAt || 0) > 3*86400000) return true;
+      if(h.nextFollow){
+        const today=new Date();today.setHours(0,0,0,0);
+        const d=new Date(h.nextFollow+"T00:00:00");
+        if(!isNaN(d) && d<=today) return true;
+      }
+      return false;
     }
     function formatDateTime(ts){
       try{ return new Date(ts).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}); }
@@ -1658,11 +1687,21 @@
     }
     function householdHtml(h,urgentMode){
       const tags=h.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("");
+      const followCount=(h.followups||[]).length;
+      const meta=[];
+      if(h.address)meta.push(`住址：${esc(h.address)}`);
+      meta.push(`已跟进 ${followCount} 次`);
+      if(h.nextFollow)meta.push(`下次跟进：${esc(h.nextFollow)}`);
       return `<article class="household-card ${isUrgent(h)?"urgent":""} ${h.done?"done":""}">
         <div class="household-head"><div><span class="household-name">${esc(h.name)}</span>　<span>${esc(h.age)}岁</span></div><div class="tags">${tags||'<span class="tag">普通户</span>'}</div></div>
         <div class="help">电话：${esc(h.phone||"未登记")}　｜　${h.done?"已办成":h.status?`${esc(h.status)} · ${esc(formatDateTime(h.updatedAt))}`:"尚未上门"}</div>
+        <div class="house-meta">${meta.map(esc).join("　｜　")}</div>
+        ${h.note?`<div class="house-note">备注：${esc(h.note)}</div>`:""}
         <div class="status-row">${statusButtons(h)}</div>
-        <button type="button" class="done-btn" data-toggle-done="${esc(h.id)}">${h.done?"改回未办成":"标记已办成"}</button>
+        <div class="button-row">
+          <button type="button" class="secondary" data-followup="${esc(h.id)}">记一次跟进</button>
+          <button type="button" class="done-btn" data-toggle-done="${esc(h.id)}">${h.done?"改回未办成":"标记已办成"}</button>
+        </div>
       </article>`;
     }
     function renderDispatchTasks(){
@@ -1672,7 +1711,8 @@
       note.textContent=urgent.length?`有 ${urgent.length} 户需要再敲一次：没听懂，或答应去办但超过3天未完成。`:"目前没有超过3天未完成的待催户。";
       note.classList.toggle("hidden",!urgent.length);
       document.getElementById("urgentList").innerHTML=urgent.length?urgent.map(h=>householdHtml(h,true)).join(""):'<div class="inline-message blue">待催名单为空。每次更新回执后会自动重新计算。</div>';
-      const tags=["全部","高龄","独居","子女不在身边"];
+      ensureTagChecks();
+      const tags=["全部",...TAG_OPTIONS];
       document.getElementById("taskFilters").innerHTML=tags.map(t=>`<button type="button" class="filter-chip" data-task-filter="${t}" aria-pressed="${(n.activeFilter||"全部")===t}">${t}</button>`).join("");
       const filter=n.activeFilter||"全部";
       const rows=n.households.filter(h=>filter==="全部"||h.tags.includes(filter)).sort((a,b)=>(isUrgent(b)?1:0)-(isUrgent(a)?1:0)||a.done-b.done);
@@ -1788,9 +1828,56 @@
       const n=activeNotice(),h=n.households.find(x=>x.id===id);if(!h)return;
       h.done=!h.done;h.updatedAt=Date.now();saveState();renderDispatchTab();renderHandoff();
     }
+    function addFollowup(id){
+      const n=activeNotice(),h=n.households.find(x=>x.id===id);if(!h)return;
+      const input=prompt("本次跟进情况（可留空）：","");
+      const note=(input||"").trim();
+      h.followups=Array.isArray(h.followups)?h.followups:[];
+      h.followups.push({at:Date.now(),note});
+      h.updatedAt=Date.now();
+      saveState();renderDispatchTab();renderHandoff();
+    }
+    function bulkImport(){
+      const n=activeNotice();
+      const ta=document.getElementById("bulkTextarea");
+      const lines=ta.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+      let added=0,dup=0,invalid=0;const bad=[];
+      lines.forEach((line,idx)=>{
+        const parts=line.split(/[,，\t|]/).map(x=>x.trim());
+        const [name,age,phone,tagsRaw,address,note]=parts;
+        if(!name){invalid++;bad.push(`第${idx+1}行缺称呼`);return;}
+        const ageNum=Number(age);
+        if(!age||isNaN(ageNum)){invalid++;bad.push(`第${idx+1}行年龄无效`);return;}
+        const exists=n.households.some(h=>h.name===name&&String(h.age)===String(ageNum));
+        if(exists){dup++;return;}
+        const tags=(tagsRaw||"").split(/[、+，\s]/).map(t=>t.trim()).filter(t=>TAG_OPTIONS.includes(t));
+        n.households.push(normalizeHousehold({name,age:ageNum,phone:phone||"",address:address||"",note:note||"",nextFollow:"",tags,status:"",done:false,updatedAt:Date.now()}));
+        added++;
+      });
+      saveState();renderDispatchTab();renderHandoff();
+      const box=document.getElementById("bulkStatus");
+      box.classList.remove("hidden");
+      box.textContent=`导入 ${added} 户`+(dup?`，跳过重复 ${dup} 户`:"")+(invalid?`，无效 ${invalid} 行（${bad.join("；")}）`:"")+"。";
+    }
+    function ensureTagChecks(){
+      const box=document.getElementById("houseTagChecks");if(!box)return;
+      if(box.children.length)return;
+      box.innerHTML=TAG_OPTIONS.map(t=>`<label class="tag-check"><input type="checkbox" name="houseTag" value="${t}">${t}</label>`).join("");
+    }
+    function readCheckedTags(){
+      return [...document.querySelectorAll('#houseTagChecks input:checked')].map(i=>i.value);
+    }
     function addHouseholdFromForm(e){
-      e.preventDefault();const n=activeNotice(),name=document.getElementById("houseName").value.trim(),age=document.getElementById("houseAge").value.trim(),phone=document.getElementById("housePhone").value.trim(),tagsRaw=document.getElementById("houseTags").value;
-      if(!name||!age)return;n.households.push({id:uid("house"),name,age:Number(age)||age,phone,tags:tagsRaw?tagsRaw.split(","):[],status:"",done:false,updatedAt:Date.now()});
+      e.preventDefault();
+      const n=activeNotice();
+      const name=document.getElementById("houseName").value.trim();
+      const age=document.getElementById("houseAge").value.trim();
+      const phone=document.getElementById("housePhone").value.trim();
+      const address=document.getElementById("houseAddress").value.trim();
+      const note=document.getElementById("houseNote").value.trim();
+      const nextFollow=document.getElementById("houseNextFollow").value;
+      if(!name||!age)return;
+      n.households.push(normalizeHousehold({name,age:Number(age)||age,phone,address,note,nextFollow,tags:readCheckedTags(),status:"",done:false,updatedAt:Date.now()}));
       e.currentTarget.reset();saveState();renderDispatchTab();renderHandoff();setInlineStatus("outputStatus","已加入上门清单。","");
     }
     function exportBackup(){
@@ -1801,7 +1888,7 @@
       try{
         const text=await file.text(),obj=JSON.parse(text),data=obj.data||obj;
         if(!data || !Array.isArray(data.notices) || !data.notices.length)throw new Error("格式不正确");
-        state=data;state.notices.forEach(n=>{n.households=n.households||[];FIELD_META.forEach(m=>{if(!n.fields[m.key])n.fields[m.key]={value:"",confidence:"missing",quote:""};});});state.settings=Object.assign({voiceOn:true,publishBase:""},state.settings||{});saveState();renderAll();showSection("care");setInlineStatus("inputStatus","备份已导入并保存在本机浏览器。","");
+        state=data;state.notices.forEach(n=>{n.households=(Array.isArray(n.households)?n.households:[]).map(normalizeHousehold);FIELD_META.forEach(m=>{if(!n.fields[m.key])n.fields[m.key]={value:"",confidence:"missing",quote:""};});});state.settings=Object.assign({voiceOn:true,publishBase:""},state.settings||{});saveState();renderAll();showSection("care");setInlineStatus("inputStatus","备份已导入并保存在本机浏览器。","");
       }catch(e){setInlineStatus("inputStatus","没有导入：这不是有效的银龄驿站 JSON 备份。","danger");}
     }
     function clearAllData(){
@@ -1833,9 +1920,10 @@
       document.getElementById("toHandoffBtn").addEventListener("click",()=>{const n=activeNotice();if(!n.households.length)n.households=defaultHouseholds();saveState();showCareModule("handoff");});
       document.getElementById("openTasksBtn").addEventListener("click",()=>{showSection("dispatch");showDispatchTab("tasks");});
       document.getElementById("taskFilters").addEventListener("click",e=>{const f=e.target.closest("[data-task-filter]");if(f){const n=activeNotice();n.activeFilter=f.dataset.taskFilter;saveState();renderDispatchTasks();}});
-      document.getElementById("householdList").addEventListener("click",e=>{const s=e.target.closest("[data-set-status]");if(s)setHouseholdStatus(s.dataset.household,s.dataset.setStatus);const d=e.target.closest("[data-toggle-done]");if(d)toggleDone(d.dataset.toggleDone);});
-      document.getElementById("urgentList").addEventListener("click",e=>{const s=e.target.closest("[data-set-status]");if(s)setHouseholdStatus(s.dataset.household,s.dataset.setStatus);const d=e.target.closest("[data-toggle-done]");if(d)toggleDone(d.dataset.toggleDone);});
+      document.getElementById("householdList").addEventListener("click",e=>{const s=e.target.closest("[data-set-status]");if(s)setHouseholdStatus(s.dataset.household,s.dataset.setStatus);const d=e.target.closest("[data-toggle-done]");if(d)toggleDone(d.dataset.toggleDone);const f=e.target.closest("[data-followup]");if(f)addFollowup(f.dataset.followup);});
+      document.getElementById("urgentList").addEventListener("click",e=>{const s=e.target.closest("[data-set-status]");if(s)setHouseholdStatus(s.dataset.household,s.dataset.setStatus);const d=e.target.closest("[data-toggle-done]");if(d)toggleDone(d.dataset.toggleDone);const f=e.target.closest("[data-followup]");if(f)addFollowup(f.dataset.followup);});
       document.getElementById("addHouseholdForm").addEventListener("submit",addHouseholdFromForm);
+      document.getElementById("bulkImportBtn").addEventListener("click",bulkImport);
       document.getElementById("playScriptBtn").addEventListener("click",()=>{const n=activeNotice();if(!speakText(scriptText(n),{rate:.8}))setInlineStatus("parseStatus","语音已关闭，请先打开页面右上角的“语音：开”。","warn");});
       document.getElementById("backTasksBtn").addEventListener("click",()=>showDispatchTab("tasks"));
       document.getElementById("boardToMaterialsBtn").addEventListener("click",()=>showDispatchTab("materials"));
