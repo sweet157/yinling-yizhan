@@ -129,9 +129,22 @@
     .photo-preview{max-width:100%;max-height:280px;border:2px solid var(--line);border-radius:10px;display:block;margin-top:12px}
     .progress-note{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--green)}
     .progress-note::before{content:"";width:13px;height:13px;border-radius:50%;background:var(--green);flex:0 0 auto}
-    .source-box{background:#f9faf8;border:2px solid var(--line);border-radius:12px;padding:18px;max-height:430px;overflow:auto}
-    .source-sentence{display:inline;border-radius:5px;padding:3px 1px;box-decoration-break:clone}
-    .source-sentence.active{background:#ffe08a;color:#111;outline:3px solid #111;outline-offset:2px}
+    .source-box{background:#f9faf8;border:2px solid var(--line);border-radius:12px;padding:18px;max-height:430px;overflow:auto;font-size:22px;line-height:1.9}
+    .source-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 12px;font-size:18px;color:var(--muted)}
+    .source-sentence{display:block;margin:0 0 12px}
+    .source-sentence:last-child{margin-bottom:0}
+    .source-ev{display:inline;border-radius:6px;padding:2px 5px;box-decoration-break:clone;background:#eef1ee;border:1px solid #dce3de}
+    .ev-badge{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:50%;font-size:14px;font-weight:900;margin-right:5px;vertical-align:1px;background:#fff;border:1.5px solid currentColor}
+    .ev-who{color:var(--blue)}
+    .ev-matter{color:var(--green)}
+    .ev-bring{color:#b86a17}
+    .ev-where{color:#6b4a9e}
+    .ev-when{color:var(--danger)}
+    .ev-cost{color:#0e6b74}
+    .source-ev.active{background:#17231e;color:#ffe08a;border-color:#17231e}
+    .source-ev.active .ev-badge{background:#ffe08a;color:#17231e;border-color:#ffe08a}
+    .field-card.active{border-color:var(--ink);box-shadow:0 0 0 3px rgba(23,35,30,.14)}
+    .field-card .ev-badge{margin-right:7px}
     .phone-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,1.2fr);gap:12px;align-items:end;margin-bottom:16px}
     .field-list{display:grid;gap:14px}
     .field-card{border:2px solid var(--line);border-radius:12px;padding:16px;background:#fff}
@@ -476,6 +489,7 @@
               <div class="grid-2">
                 <div>
                   <h4>原文与出处</h4>
+                  <p class="source-legend">片段前的编号 1～6，与右侧要素卡片一一对应；点编号可互相定位。</p>
                   <div id="sourceBox" class="source-box" aria-live="polite"></div>
                 </div>
                 <div>
@@ -1150,18 +1164,73 @@
       const m=String(text||"").match(/(?:电话|热线|拨打|致电)[：:\s]*((?:0\d{2,3}-?)?\d{7,8}|1\d{10}|123\d{2}|96110)/);
       return m?m[1]:"";
     }
+    const EV_PUNCT_G=/[\s，。！？；：、（）()「」“”‘’·\-—～~【】\[\]《》]/g;
+    const EV_PUNCT_T=/[\s，。！？；：、（）()「」“”‘’·\-—～~【】\[\]《》]/;
+    function normalizeText(s){return String(s||"").replace(EV_PUNCT_G,"");}
+    function originalIndexMap(s){const map=[];for(let i=0;i<s.length;i++){if(!EV_PUNCT_T.test(s[i]))map.push(i);}return map;}
+    function evidenceItems(){
+      const n=activeNotice();const items=[];
+      FIELD_META.forEach((meta,idx)=>{
+        const f=n.fields[meta.key]||{};const value=(f.value||"").trim();
+        if(!value)return;
+        items.push({key:meta.key,no:idx+1,label:meta.label,value,quote:f.quote||""});
+      });
+      return items;
+    }
+    function locateInSentence(sentence,value){
+      const Sn=normalizeText(sentence);if(!Sn)return null;
+      const Vn=normalizeText(value);if(!Vn)return null;
+      const pos=Sn.indexOf(Vn);if(pos<0)return null;
+      const map=originalIndexMap(sentence);
+      const start=map[pos];const end=map[Math.min(pos+Vn.length-1,map.length-1)]+1;
+      return [start,end];
+    }
+    function renderSentence(sentence,items){
+      const hits=[];
+      items.forEach(it=>{const loc=locateInSentence(sentence,it.value);if(loc)hits.push({it,start:loc[0],end:loc[1]});});
+      if(!hits.length)return esc(sentence);
+      hits.sort((a,b)=>a.start-b.start||(b.end-a.end));
+      const groups=[];
+      hits.forEach(h=>{
+        const g=groups.find(x=>h.start<x.end&&h.end>x.start);
+        if(g){g.items.push(h.it);g.start=Math.min(g.start,h.start);g.end=Math.max(g.end,h.end);}
+        else groups.push({start:h.start,end:h.end,items:[h.it]});
+      });
+      groups.sort((a,b)=>a.start-b.start);
+      let html="",cursor=0;
+      groups.forEach(g=>{
+        if(g.start>cursor)html+=esc(sentence.slice(cursor,g.start));
+        const badges=g.items.map(it=>`<i class="ev-badge ev-${it.key}">${it.no}</i>`).join("");
+        const primary=g.items[0];
+        html+=`<mark class="source-ev ev-${primary.key}" data-field="${primary.key}" data-fields="${g.items.map(i=>i.key).join(',')}">${badges}${esc(sentence.slice(g.start,g.end))}</mark>`;
+        cursor=g.end;
+      });
+      if(cursor<sentence.length)html+=esc(sentence.slice(cursor));
+      return html;
+    }
     function updateSourceDisplay(){
-      const box=document.getElementById("sourceBox"); if(!box)return;
+      const box=document.getElementById("sourceBox");if(!box)return;
       const sentences=splitSentences(activeNotice().originalText);
-      box.innerHTML=sentences.length ? sentences.map((s,i)=>`<span class="source-sentence" data-source-index="${i}">${esc(s)}</span>`).join("") : '<span class="help">还没有原文。请先回到“信息录入”粘贴通知文字。</span>';
+      if(!sentences.length){box.innerHTML='<span class="help">还没有原文。请先回到“信息录入”粘贴通知文字。</span>';return;}
+      const items=evidenceItems();
+      box.innerHTML=sentences.map(s=>`<span class="source-sentence">${renderSentence(s,items)}</span>`).join("");
+    }
+    function clearEvidenceActive(){
+      document.querySelectorAll("#sourceBox .source-ev.active").forEach(el=>el.classList.remove("active"));
+      document.querySelectorAll(".field-card.active").forEach(el=>el.classList.remove("active"));
+    }
+    function activateField(key){
+      clearEvidenceActive();
+      const mark=document.querySelector(`#sourceBox .source-ev[data-field="${key}"]`);
+      const card=document.querySelector(`.field-card[data-field-card="${key}"]`);
+      if(mark){mark.classList.add("active");mark.scrollIntoView({block:"center"});}
+      if(card){card.classList.add("active");card.scrollIntoView({block:"nearest"});}
+      return !!mark;
     }
     function highlightEvidence(key){
-      const f=activeNotice().fields[key]; if(!f || !f.quote){setInlineStatus("parseStatus","这个字段原文未提，没有可高亮的原句。","warn");return;}
-      const spans=Array.from(document.querySelectorAll("#sourceBox .source-sentence"));
-      let target=spans.find(s=>s.textContent.includes(f.quote)) || spans.find(s=>f.quote.includes(s.textContent));
-      spans.forEach(s=>s.classList.remove("active"));
-      if(target){target.classList.add("active");target.scrollIntoView({block:"center"});lastFocusedSourceIndex=Number(target.dataset.sourceIndex);}
-      else setInlineStatus("parseStatus","已记录出处位置，但当前原文中未找到完全一致的整句，请核对是否修改过原文。","warn");
+      const f=activeNotice().fields[key];const value=(f&&f.value||"").trim();
+      if(!value){setInlineStatus("parseStatus","这个字段原文未提，没有可高亮的原句。","warn");return;}
+      if(!activateField(key))setInlineStatus("parseStatus","已记录出处位置，但当前原文中未找到对应片段；若改动过原文，请核对。","warn");
     }
     function setInlineStatus(id,message,kind){
       const el=document.getElementById(id); if(!el)return;
@@ -1353,11 +1422,11 @@
       document.getElementById("phoneCheck").textContent=n.phone?"已填入咨询电话。原文未提字段会统一引用这个号码。":"原文未提字段显示“XXX”，建议由工作人员填写咨询电话。";
       updateSourceDisplay();
       const list=document.getElementById("fieldList");if(!list)return;
-      list.innerHTML=FIELD_META.map(meta=>{
+      list.innerHTML=FIELD_META.map((meta,idx)=>{
         const conf=fieldConfidence(meta.key),label=confidenceLabel(meta.key),f=n.fields[meta.key]||{};
         const val=(f.value||"").trim();
         return `<article class="field-card ${conf}" data-field-card="${meta.key}">
-          <div class="field-top"><span class="field-title">${esc(meta.label)}</span><span class="confidence ${conf}">${esc(label)}</span></div>
+          <div class="field-top"><span class="field-title">${val?`<i class="ev-badge ev-${meta.key}">${idx+1}</i>`:""}${esc(meta.label)}</span><span class="confidence ${conf}">${esc(label)}</span></div>
           <label class="sr-only" for="field_${meta.key}">${esc(meta.label)}内容</label>
           <textarea id="field_${meta.key}" data-field-input="${meta.key}" placeholder="${esc(missingText())}">${esc(val)}</textarea>
           <div class="help">${val?"可直接修改；改动后自动标为“人工确认”。":"此处原文未说明，系统没有补写。"}</div>
@@ -1650,6 +1719,7 @@
       document.getElementById("phoneInput").addEventListener("change",()=>{renderParse();renderOutput();});
       document.getElementById("fieldList").addEventListener("change",e=>{const t=e.target.closest("[data-field-input]");if(t){updateField(t.dataset.fieldInput,t.value);renderParse();renderOutput();}});
       document.getElementById("fieldList").addEventListener("click",e=>{const b=e.target.closest("[data-view-source]");if(b)highlightEvidence(b.dataset.viewSource);});
+      document.getElementById("sourceBox").addEventListener("click",e=>{const m=e.target.closest(".source-ev[data-field]");if(m)activateField(m.dataset.field);});
       document.getElementById("toOutputsBtn").addEventListener("click",()=>showCareModule("outputs"));
       document.getElementById("backInputBtn").addEventListener("click",()=>showCareModule("input"));
       document.getElementById("backParseBtn").addEventListener("click",()=>showCareModule("parse"));
